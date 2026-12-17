@@ -51,7 +51,9 @@ PINNED="$(sed -n 's/^ARG PHP_VERSION=\([0-9][0-9.]*\)$/\1/p' "${DOCKERFILE}" | h
 [ -n "${PINNED}" ] || fail "${DOCKERFILE} に 'ARG PHP_VERSION=X.Y.Z' が見つかりません"
 SERIES="${PINNED%.*}"
 
-RESPONSE="$(curl -fsSL "${RELEASES_URL}?json&version=${SERIES}")" \
+# php.netはこのURLの応答に max-age=2592000(30日)を付けており、同じURLのままでは、新しいリリースが出た後も
+# 1つ前のバージョンが返ることがある。実行ごとに変わる値を付けて、キャッシュされていない応答を取得する。
+RESPONSE="$(curl -fsSL "${RELEASES_URL}?json&version=${SERIES}&nocache=$(date +%s)")" \
 	|| fail "PHPのリリース情報を取得できませんでした(${RELEASES_URL})"
 LATEST="$(printf '%s' "${RESPONSE}" | "${PY}" -c 'import json,sys; print(json.load(sys.stdin)["version"])')" \
 	|| fail "PHPのリリース情報を解釈できませんでした(${SERIES}系列の最新バージョンが含まれていません)"

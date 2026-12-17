@@ -41,6 +41,17 @@ EOF
 	grep -q "version=8.3" "${TEST_TMPDIR}/curl-calls.log"
 }
 
+@test "キャッシュされた古い応答を読まないよう、問い合わせのURLに実行ごとに変わる値を付ける" {
+	cd "${REPO_ROOT}"
+	stub_curl '{"version": "8.3.36"}'
+	printf '#!/usr/bin/env bash\necho 1797500000\n' > "${STUB_BIN}/date"
+	chmod +x "${STUB_BIN}/date"
+	run env DOCKERFILE="${DOCKERFILE_COPY}" bash scripts/check-php-version.sh
+
+	[ "$status" -eq 0 ]
+	grep -qF "version=8.3&nocache=1797500000" "${TEST_TMPDIR}/curl-calls.log"
+}
+
 @test "同じ系列に新しいリリースがあれば失敗し、更新するファイルを案内する" {
 	cd "${REPO_ROOT}"
 	stub_curl '{"version": "8.3.37", "date": "05 Nov 2026"}'
